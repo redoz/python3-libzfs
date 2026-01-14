@@ -364,7 +364,7 @@ cdef class NVList(object):
         if type(value) is int:
             self.set(key, value, nvpair.DATA_TYPE_UINT64)
 
-        if type(value) is str or type(value) is unicode:
+        if type(value) is str or type(value) is str:
             self.set(key, str(value), nvpair.DATA_TYPE_STRING)
 
         if type(value) is NVList:
@@ -382,10 +382,12 @@ cdef class NVList(object):
             if type(value[0]) is int:
                 self.set(key, value, nvpair.DATA_TYPE_INT32_ARRAY)
 
-            if type(value[0]) is long:
+            # Python 3: long is just int
+            # if type(value[0]) is long:
+            if False:  # Removed - int64 check
                 self.set(key, value, nvpair.DATA_TYPE_INT64_ARRAY)
 
-            if type(value[0]) is str or type(value) is unicode:
+            if type(value[0]) is str or type(value) is str:
                 self.set(key, value, nvpair.DATA_TYPE_STRING_ARRAY)
 
         if type(value) is dict:

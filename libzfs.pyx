@@ -450,7 +450,7 @@ cdef class ZFS(object):
             iter.type = c_type
             iter.props = <void *>proptypes
             with nogil:
-                libzfs.zprop_iter(self.__iterate_props, <void*>&iter, True, True, c_type)
+                libzfs.zprop_iter(ZFS.__iterate_props, <void*>&iter, True, True, c_type)
 
             props = self.proptypes.setdefault(t, [])
             if set(proptypes) != set(props):
@@ -518,7 +518,7 @@ cdef class ZFS(object):
                 return retval
 
     @staticmethod
-    cdef int __iterate_props(int proptype, void *arg) nogil:
+    cdef int __iterate_props(int proptype, void *arg) noexcept nogil:
         cdef prop_iter_state *iter
         cdef boolean_t ret = False
 
@@ -538,7 +538,7 @@ cdef class ZFS(object):
             return zfs.ZPROP_CONT
 
     @staticmethod
-    cdef int __iterate_pools(libzfs.zpool_handle_t *handle, void *arg) nogil:
+    cdef int __iterate_pools(libzfs.zpool_handle_t *handle, void *arg) noexcept nogil:
         cdef iter_state *iter
         cdef iter_state new
 
@@ -557,7 +557,7 @@ cdef class ZFS(object):
         iter.length += 1
 
     @staticmethod
-    cdef int __iterate_filesystems(libzfs.zfs_handle_t *zhp, int flags, libzfs.zfs_iter_f func, void *data) nogil:
+    cdef int __iterate_filesystems(libzfs.zfs_handle_t *zhp, int flags, libzfs.zfs_iter_f func, void *data) noexcept nogil:
         IF HAVE_ZFS_ITER_FILESYSTEMS == 4:
             return libzfs.zfs_iter_filesystems(zhp, flags, func, data)
         ELSE:
@@ -565,7 +565,7 @@ cdef class ZFS(object):
             return libzfs.zfs_iter_filesystems(zhp, func, data)
 
     @staticmethod
-    cdef int __iterate_snapspec(libzfs.zfs_handle_t *zhp, int flags, const char *spec_orig, libzfs.zfs_iter_f func, void *arg) nogil:
+    cdef int __iterate_snapspec(libzfs.zfs_handle_t *zhp, int flags, const char *spec_orig, libzfs.zfs_iter_f func, void *arg) noexcept nogil:
         IF HAVE_ZFS_ITER_SNAPSPEC == 5:
             return libzfs.zfs_iter_snapspec(zhp, flags, spec_orig, func, arg)
         ELSE:
@@ -573,7 +573,7 @@ cdef class ZFS(object):
             return libzfs.zfs_iter_snapspec(zhp, spec_orig, func, arg)
 
     @staticmethod
-    cdef int __iterate_dependents(libzfs.zfs_handle_t *zhp, int flags, boolean_t allowrecursion, libzfs.zfs_iter_f func, void *data) nogil:
+    cdef int __iterate_dependents(libzfs.zfs_handle_t *zhp, int flags, boolean_t allowrecursion, libzfs.zfs_iter_f func, void *data) noexcept nogil:
         IF HAVE_ZFS_ITER_DEPENDENTS == 5:
             return libzfs.zfs_iter_dependents(zhp, flags, allowrecursion, func, data)
         ELSE:
@@ -581,7 +581,7 @@ cdef class ZFS(object):
             return libzfs.zfs_iter_dependents(zhp, allowrecursion, func, data)
 
     @staticmethod
-    cdef int __iterate_bookmarks(libzfs.zfs_handle_t *zhp, int flags, libzfs.zfs_iter_f func, void *data) nogil:
+    cdef int __iterate_bookmarks(libzfs.zfs_handle_t *zhp, int flags, libzfs.zfs_iter_f func, void *data) noexcept nogil:
         IF HAVE_ZFS_ITER_BOOKMARKS == 4:
             return libzfs.zfs_iter_bookmarks(zhp, flags, func, data)
         ELSE:
@@ -658,7 +658,7 @@ cdef class ZFS(object):
         return root
 
     @staticmethod
-    cdef int __dataset_handles(libzfs.zfs_handle_t* handle, void *arg) nogil:
+    cdef int __dataset_handles(libzfs.zfs_handle_t* handle, void *arg) noexcept nogil:
         cdef int prop_id
         cdef char csrcstr[MAX_DATASET_NAME_LEN + 1]
         cdef char crawvalue[libzfs.ZFS_MAXPROPLEN + 1]
@@ -822,7 +822,7 @@ cdef class ZFS(object):
                 yield dataset[1][ds_name]
 
     @staticmethod
-    cdef int __retrieve_mountable_datasets_handles(libzfs.zfs_handle_t* handle, void *arg) nogil:
+    cdef int __retrieve_mountable_datasets_handles(libzfs.zfs_handle_t* handle, void *arg) noexcept nogil:
         cdef libzfs.get_all_cb_t *cb = <libzfs.get_all_cb_t*>arg
         if libzfs.zfs_get_type(handle) != zfs.ZFS_TYPE_FILESYSTEM:
             libzfs.zfs_close(handle)
@@ -850,7 +850,7 @@ cdef class ZFS(object):
         ZFS.__iterate_filesystems(handle, 0, ZFS.__retrieve_mountable_datasets_handles, cb)
 
     @staticmethod
-    cdef int mount_dataset(libzfs.zfs_handle_t *zhp, void *arg) nogil:
+    cdef int mount_dataset(libzfs.zfs_handle_t *zhp, void *arg) noexcept nogil:
         cdef int ret
         cdef nvpair.nvlist_t* mount_data = <nvpair.nvlist_t*>arg
         IF HAVE_ZFS_ENCRYPTION:
@@ -863,7 +863,7 @@ cdef class ZFS(object):
         return ret
 
     @staticmethod
-    cdef int share_one_dataset(libzfs.zfs_handle_t *zhp, void *arg) nogil:
+    cdef int share_one_dataset(libzfs.zfs_handle_t *zhp, void *arg) noexcept nogil:
         cdef int ret
         IF HAVE_ZFS_SHARE == 1:
             ret = libzfs.zfs_share(zhp)
@@ -880,7 +880,7 @@ cdef class ZFS(object):
 
 
     IF HAVE_ZFS_FOREACH_MOUNTPOINT:
-        cdef int zpool_enable_datasets(self, str name, int enable_shares) nogil:
+        cdef int zpool_enable_datasets(self, str name, int enable_shares) noexcept nogil:
             cdef libzfs.zfs_handle_t* handle
             cdef const char *c_name
             cdef libzfs.get_all_cb_t cb
@@ -933,7 +933,7 @@ cdef class ZFS(object):
                     raise ZFSException(Error.MOUNTFAILED, error_str)
 
     @staticmethod
-    cdef int __snapshot_details(libzfs.zfs_handle_t *handle, void *arg) nogil:
+    cdef int __snapshot_details(libzfs.zfs_handle_t *handle, void *arg) noexcept nogil:
         cdef int prop_id, ret, simple_handle, holds, mounted
         cdef char csrcstr[MAX_DATASET_NAME_LEN + 1]
         cdef char crawvalue[libzfs.ZFS_MAXPROPLEN + 1]
@@ -1060,7 +1060,7 @@ cdef class ZFS(object):
         libzfs.zfs_close(handle)
 
     @staticmethod
-    cdef int __datasets_snapshots(libzfs.zfs_handle_t *handle, void *arg) nogil:
+    cdef int __datasets_snapshots(libzfs.zfs_handle_t *handle, void *arg) noexcept nogil:
         cdef boolean_t close_handle, recursive, is_dataset
 
         is_dataset = libzfs.zfs_get_type(handle) != zfs.ZFS_TYPE_SNAPSHOT
@@ -1159,7 +1159,7 @@ cdef class ZFS(object):
 
                     iter.alloc = 32
 
-                    libzfs.zpool_iter(self.handle, self.__iterate_pools, <void*>&iter)
+                    libzfs.zpool_iter(self.handle, ZFS.__iterate_pools, <void*>&iter)
 
                 for h in range(0, iter.length):
                     handle = <libzfs.zpool_handle_t*>iter.array[h]
@@ -2428,7 +2428,7 @@ cdef class ZFSVdev(object):
 
             if value.startswith(zfs.VDEV_TYPE_RAIDZ):
                 self.nvlist['type'] = zfs.VDEV_TYPE_RAIDZ
-                self.nvlist['nparity'] = long(value[-1])
+                self.nvlist['nparity'] = int(value[-1])
 
     property guid:
         def __get__(self):
@@ -2689,7 +2689,7 @@ cdef class ZFSPool(object):
         return state
 
     @staticmethod
-    cdef int __iterate_props(int proptype, void* arg) nogil:
+    cdef int __iterate_props(int proptype, void* arg) noexcept nogil:
         with gil:
             proptypes = <object>arg
             proptypes.append(proptype)
@@ -2961,7 +2961,7 @@ cdef class ZFSPool(object):
             result = {}
 
             with nogil:
-                libzfs.zprop_iter(self.__iterate_props, <void*>proptypes, True, True, zfs.ZFS_TYPE_POOL)
+                libzfs.zprop_iter(ZFSPool.__iterate_props, <void*>proptypes, True, True, zfs.ZFS_TYPE_POOL)
 
             for x in proptypes:
                 prop = ZPoolProperty.__new__(ZPoolProperty)
@@ -3131,7 +3131,7 @@ cdef class ZFSPool(object):
         cdef int ret
 
         with nogil:
-            ret = libzfs.zpool_add(self.handle, vd.nvlist.handle)
+            ret = libzfs.zpool_add(self.handle, vd.nvlist.handle, True)
 
         if ret != 0:
             raise self.root.get_error()
@@ -3493,7 +3493,7 @@ cdef class ZFSObject(object):
 cdef class ZFSResource(ZFSObject):
 
     @staticmethod
-    cdef int __iterate(libzfs.zfs_handle_t* handle, void *arg) nogil:
+    cdef int __iterate(libzfs.zfs_handle_t* handle, void *arg) noexcept nogil:
         cdef iter_state *iter
         cdef iter_state new
 
@@ -3525,7 +3525,7 @@ cdef class ZFSResource(ZFSObject):
                 raise MemoryError()
 
             iter.alloc = 128
-            ZFS.__iterate_dependents(self.handle, 0, recursion, self.__iterate, <void*>&iter)
+            ZFS.__iterate_dependents(self.handle, 0, recursion, ZFSResource.__iterate, <void*>&iter)
 
         try:
             for h in range(0, iter.length):
@@ -3580,7 +3580,7 @@ cdef class ZFSResource(ZFSObject):
             raise self.root.get_error()
 
     @staticmethod
-    cdef int _userspace_cb(void *data, const char *domain, uint32_t rid, uint64_t space) nogil:
+    cdef int _userspace_cb(void *data, const char *domain, uint32_t rid, uint64_t space) noexcept nogil:
         with gil:
             result = <list>data
             result.append({'domain': domain, 'rid': rid, 'space': space})
@@ -3623,7 +3623,7 @@ cdef class ZFSDataset(ZFSResource):
         return ret
 
     @staticmethod
-    cdef int __snapshots_callback(libzfs.zfs_handle_t * handle, void *arg) nogil:
+    cdef int __snapshots_callback(libzfs.zfs_handle_t * handle, void *arg) noexcept nogil:
         cdef const char *name = libzfs.zfs_get_name(handle)
         with gil:
             snap_config = <object> arg
@@ -3631,7 +3631,7 @@ cdef class ZFSDataset(ZFSResource):
         libzfs.zfs_close(handle)
 
     @staticmethod
-    cdef int __gather_snapshots(libzfs.zfs_handle_t * handle, void *arg) nogil:
+    cdef int __gather_snapshots(libzfs.zfs_handle_t * handle, void *arg) noexcept nogil:
         cdef char *spec_orig
         cdef int err
 
@@ -3727,7 +3727,7 @@ cdef class ZFSDataset(ZFSResource):
                     raise MemoryError()
 
                 iter.alloc = 128
-                ZFS.__iterate_filesystems(self.handle, 0, self.__iterate, <void*>&iter)
+                ZFS.__iterate_filesystems(self.handle, 0, ZFSResource.__iterate, <void*>&iter)
 
             try:
                 for h in range(0, iter.length):
@@ -3764,7 +3764,7 @@ cdef class ZFSDataset(ZFSResource):
                     raise MemoryError()
 
                 iter.alloc = 128
-                libzfs.zfs_iter_snapshots(self.handle, False, self.__iterate, <void*>&iter, 0, 0)
+                libzfs.zfs_iter_snapshots(self.handle, False, ZFSResource.__iterate, <void*>&iter, 0, 0)
 
             try:
                 for h in range(0, iter.length):
@@ -3797,7 +3797,7 @@ cdef class ZFSDataset(ZFSResource):
                     raise MemoryError()
 
                 iter.alloc = 128
-                ZFS.__iterate_bookmarks(self.handle, 0, self.__iterate, <void *>&iter)
+                ZFS.__iterate_bookmarks(self.handle, 0, ZFSResource.__iterate, <void *>&iter)
 
             try:
                 for b in range(0, iter.length):
